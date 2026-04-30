@@ -1,0 +1,6 @@
+{
+  "name": "AeroPrep Master",
+  "description": "AI-powered exam preparation app for Aerospace Engineering master's students. Generates categorized flashcards with bilingual explanations and step-by-step solutions from past exams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

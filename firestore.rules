@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} { 
+      allow read, write: if false; 
+    }
+
+    // Primitive Helpers
+    function isSignedIn() { return request.auth != null; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.keys().hasAll(['email', 'createdAt']) && 
+               data.email is string && data.email.size() <= 256 &&
+               data.createdAt is number;
+      }
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming()) && incoming().createdAt == request.time && incoming().email == request.auth.token.email;
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming()) && incoming().createdAt == existing().createdAt && incoming().email == existing().email;
+      
+      match /flashcards/{flashcardId} {
+        function isValidFlashcardCreate(data) {
+          return data.keys().hasAll(['id', 'subject', 'type', 'question', 'answer', 'explanation_en', 'explanation_cn', 'createdAt']) &&
+                 data.id is string && data.id.size() <= 128 &&
+                 data.subject is string && data.subject.size() <= 128 &&
+                 data.type is string && data.type.size() <= 32 &&
+                 data.question is string && data.question.size() <= 100000 && // long markdown
+                 data.answer is string && data.answer.size() <= 100000 &&
+                 data.explanation_en is string && data.explanation_en.size() <= 100000 &&
+                 data.explanation_cn is string && data.explanation_cn.size() <= 100000 &&
+                 data.createdAt is number;
+        }
+
+        // Just let the user read and manage their own flashcards
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId && isValidId(flashcardId) && isValidFlashcardCreate(incoming()) && incoming().createdAt == request.time;
+        // The user generally doesn't update the flashcard questions once created, maybe only when parsing. We don't really do updates, but let's allow it in case.
+        allow update: if isSignedIn() && request.auth.uid == userId && isValidId(flashcardId) && incoming().createdAt == existing().createdAt; 
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(flashcardId);
+      }
+
+      match /reviews/{reviewId} {
+        function isValidReviewData(data) {
+           return data.keys().hasAll(['cardId', 'repetition', 'interval', 'efactor', 'nextReviewDate', 'updatedAt']) &&
+                  data.cardId is string && data.cardId.size() <= 128 &&
+                  data.repetition is number &&
+                  data.interval is number &&
+                  data.efactor is number &&
+                  data.nextReviewDate is number &&
+                  data.updatedAt is number;
+        }
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create, update: if isSignedIn() && request.auth.uid == userId && isValidId(reviewId) && isValidReviewData(incoming()) && incoming().updatedAt == request.time;
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(reviewId);
+      }
+      
+      match /stats/{statId} {
+         function isValidStatsData(data) {
+            return data.keys().hasAll(['cardsAttempted', 'updatedAt']) &&
+                   data.cardsAttempted is number &&
+                   data.updatedAt is number;
+         }
+         allow read: if isSignedIn() && request.auth.uid == userId;
+         allow create, update: if isSignedIn() && request.auth.uid == userId && isValidId(statId) && isValidStatsData(incoming()) && incoming().updatedAt == request.time;
+      }
+    }
+  }
+}

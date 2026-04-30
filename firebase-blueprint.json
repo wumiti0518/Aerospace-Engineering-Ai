@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile document",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "createdAt": { "type": "number", "description": "Timestamp" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Flashcard generated from exam materials",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "subject": { "type": "string" },
+        "type": { "type": "string" },
+        "question": { "type": "string" },
+        "options": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "answer": { "type": "string" },
+        "explanation_en": { "type": "string" },
+        "explanation_cn": { "type": "string" },
+        "steps": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "subject", "type", "question", "answer", "explanation_en", "explanation_cn", "createdAt"]
+    },
+    "ReviewData": {
+      "title": "Review Data",
+      "description": "Spaced repetition state for a flashcard",
+      "type": "object",
+      "properties": {
+        "cardId": { "type": "string" },
+        "repetition": { "type": "number" },
+        "interval": { "type": "number" },
+        "efactor": { "type": "number" },
+        "nextReviewDate": { "type": "number" },
+        "history": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["cardId", "repetition", "interval", "efactor", "nextReviewDate", "updatedAt"]
+    },
+    "ProgressStats": {
+      "title": "Progress Stats",
+      "description": "User's overall progress statistics",
+      "type": "object",
+      "properties": {
+        "cardsAttempted": { "type": "number" },
+        "correctBySubject": { "type": "object" },
+        "totalBySubject": { "type": "object" },
+        "correctByType": { "type": "object" },
+        "totalByType": { "type": "object" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["cardsAttempted", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile data"
+    },
+    "/users/{userId}/flashcards/{flashcardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "A user's flashcards"
+    },
+    "/users/{userId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ReviewData" },
+      "description": "Spaced repetition states for a user's flashcards"
+    },
+    "/users/{userId}/stats/{statId}": {
+      "schema": { "$ref": "#/entities/ProgressStats" },
+      "description": "Overall stats for the user (doc ID is 'progress')"
+    }
+  }
+}
